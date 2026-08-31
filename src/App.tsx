@@ -44,8 +44,8 @@ export default function App() {
     setLastScore(score);
     setStatus('gameover');
     
-    // 10% of score becomes coins
-    const coins = Math.floor(score / 10);
+    // Score is directly converted to coins 1:1
+    const coins = score;
     setEarnedCoins(coins);
     
     const newTotal = totalCoins + coins;
@@ -185,14 +185,9 @@ export default function App() {
           <h2 className="text-3xl sm:text-4xl font-black text-[#1F2937] mb-1 sm:mb-2">Game Over!</h2>
           <p className="text-[#EF4444] font-bold mb-4 sm:mb-6 text-sm sm:text-base">ความพยายามดีมาก!</p>
           
-          <div className="bg-white border-2 sm:border-4 border-[#3B82F6] shadow-[4px_4px_0px_0px_#1E3A8A] sm:shadow-[6px_6px_0px_0px_#1E3A8A] rounded-xl sm:rounded-2xl py-4 sm:py-6 mb-3 sm:mb-4">
-            <p className="text-[10px] sm:text-xs font-black text-[#1E3A8A] uppercase tracking-widest mb-1">คะแนน (Score)</p>
-            <p className="text-4xl sm:text-5xl font-black text-[#3B82F6]">{lastScore.toString().padStart(4, '0')}</p>
-          </div>
-
-          <div className="bg-[#FBBF24] border-2 sm:border-4 border-[#B45309] rounded-xl sm:rounded-2xl py-3 sm:py-4 mb-6 sm:mb-8 text-[#78350F]">
-            <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest mb-1">เหรียญที่ได้ (Coins)</p>
-            <p className="text-2xl sm:text-3xl font-black">+{earnedCoins} 🪙</p>
+          <div className="bg-[#FBBF24] border-2 sm:border-4 border-[#B45309] rounded-xl sm:rounded-2xl py-6 sm:py-8 mb-6 sm:mb-8 text-[#78350F] shadow-[4px_4px_0px_0px_#B45309]">
+            <p className="text-[10px] sm:text-xs font-black uppercase tracking-widest mb-2">เงินที่ได้รับ (Coins Earned)</p>
+            <p className="text-5xl sm:text-6xl font-black">+{earnedCoins} 🪙</p>
           </div>
 
           <button 

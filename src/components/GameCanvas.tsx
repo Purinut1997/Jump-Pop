@@ -89,15 +89,15 @@ export default function GameCanvas({ character, difficulty, onGameOver, onScoreU
         <div className="relative w-full h-full flex flex-col overflow-hidden">
             {/* HUD Overlay */}
             <div className="absolute top-2 left-2 right-14 sm:top-6 sm:left-6 sm:right-20 flex flex-col sm:flex-row justify-between items-start sm:items-center pointer-events-none z-10 gap-2 sm:gap-4">
-                <div className="bg-white/90 border-2 sm:border-4 border-[#3B82F6] rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-6 sm:py-3 shadow-[2px_2px_0px_0px_#1E3A8A] sm:shadow-[8px_8px_0px_0px_#1E3A8A] pointer-events-auto flex flex-row sm:flex-col items-center gap-2 sm:gap-0">
-                    <div className="text-[10px] sm:text-xs uppercase font-black text-[#1E3A8A] tracking-widest hidden sm:block sm:mb-1">Lives & Score</div>
+                <div className="bg-[#FBBF24] border-2 sm:border-4 border-[#B45309] rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-6 sm:py-3 shadow-[2px_2px_0px_0px_#B45309] sm:shadow-[8px_8px_0px_0px_#B45309] pointer-events-auto flex flex-row sm:flex-col items-center gap-2 sm:gap-0">
+                    <div className="text-[10px] sm:text-xs uppercase font-black text-[#78350F] tracking-widest hidden sm:block sm:mb-1">Lives & Coins</div>
                     <div className="flex items-center gap-2 sm:gap-4">
                         <div className="text-xs sm:text-xl tracking-tighter">{'❤️'.repeat(lives)}{'🤍'.repeat(5 - lives)}</div>
-                        <div className="text-lg sm:text-3xl font-black text-[#3B82F6] leading-none">{score.toString().padStart(4, '0')}</div>
+                        <div className="text-lg sm:text-3xl font-black text-[#78350F] leading-none">🪙 {score}</div>
                     </div>
                     {combo > 1 && (
-                        <div className="mt-0 sm:mt-2 ml-2 sm:ml-0 bg-[#FBBF24] border sm:border-2 border-[#B45309] rounded-full px-2 py-0.5 sm:px-4 sm:py-1 animate-bounce">
-                            <span className="text-[#78350F] font-black text-[10px] sm:text-sm uppercase whitespace-nowrap">🔥 x{combo}</span>
+                        <div className="mt-0 sm:mt-2 ml-2 sm:ml-0 bg-white border sm:border-2 border-[#EF4444] rounded-full px-2 py-0.5 sm:px-4 sm:py-1 animate-bounce">
+                            <span className="text-[#EF4444] font-black text-[10px] sm:text-sm uppercase whitespace-nowrap">🔥 x{combo}</span>
                         </div>
                     )}
                 </div>

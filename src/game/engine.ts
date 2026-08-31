@@ -497,7 +497,7 @@ export class GameEngine {
                             } else {
                                 this.state.score += 50;
                                 this.state.onScoreChange?.(this.state.score);
-                                this.floatingTexts.push(new FloatingText(b.x, b.y, '+50 Bonus!', '#FBBF24'));
+                                this.floatingTexts.push(new FloatingText(b.x, b.y, '+50 🪙', '#FBBF24'));
                             }
                         } else if (b.powerupType === 'ice') {
                             this.slowMotionTimer = 5;
@@ -516,6 +516,7 @@ export class GameEngine {
                         this.state.lives -= 1;
                         this.state.onLivesChange?.(this.state.lives);
                         if (this.state.lives <= 0) {
+                            toggleBGM(false);
                             this.state.gameOver = true;
                             this.state.onGameOver?.(this.state.score);
                         }
@@ -538,7 +539,7 @@ export class GameEngine {
                         this.state.score += points;
                         this.state.onScoreChange?.(this.state.score);
                         
-                        this.floatingTexts.push(new FloatingText(b.x, b.y, `+${points}`, '#F59E0B'));
+                        this.floatingTexts.push(new FloatingText(b.x, b.y, `+${points} 🪙`, '#F59E0B'));
                         if (this.state.combo > 1) {
                             this.floatingTexts.push(new FloatingText(b.x, b.y - 30, `Combo x${this.state.combo}!`, '#EF4444'));
                         }
@@ -559,6 +560,7 @@ export class GameEngine {
                         this.state.lives -= 1;
                         this.state.onLivesChange?.(this.state.lives);
                         if (this.state.lives <= 0) {
+                            toggleBGM(false);
                             this.state.gameOver = true;
                             this.state.onGameOver?.(this.state.score);
                         }
@@ -602,6 +604,7 @@ export class GameEngine {
                 this.state.onLivesChange?.(this.state.lives);
                 
                 if (this.state.lives <= 0) {
+                    toggleBGM(false);
                     this.state.gameOver = true;
                     this.state.onGameOver?.(this.state.score);
                 } else {
