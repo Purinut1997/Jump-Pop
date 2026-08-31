@@ -1,4 +1,4 @@
-import { playJumpSound, playPopSound, playWrongSound } from '../utils/audio';
+import { playJumpSound, playPopSound, playWrongSound, toggleBGM } from '../utils/audio';
 
 export interface GameEngineState {
     score: number;
@@ -116,12 +116,13 @@ export class Balloon {
     text: string;
     isCorrect: boolean;
     popped: boolean = false;
-    radius: number = 35;
+    radius: number;
     color: string;
     time: number = 0;
     powerupType: 'none' | 'gold' | 'ice';
+    isBomb: boolean;
 
-    constructor(x: number, y: number, vx: number, text: string, isCorrect: boolean, powerupType: 'none' | 'gold' | 'ice' = 'none') {
+    constructor(x: number, y: number, vx: number, text: string, isCorrect: boolean, powerupType: 'none' | 'gold' | 'ice' = 'none', radius: number = 35, isBomb: boolean = false) {
         this.x = x;
         this.y = y;
         this.baseY = y;
@@ -129,8 +130,12 @@ export class Balloon {
         this.text = text;
         this.isCorrect = isCorrect;
         this.powerupType = powerupType;
+        this.radius = radius;
+        this.isBomb = isBomb;
         
-        if (powerupType === 'gold') {
+        if (this.isBomb) {
+            this.color = '#1f2937'; // Dark gray/black for bomb
+        } else if (powerupType === 'gold') {
             this.color = '#FBBF24'; // Gold
         } else if (powerupType === 'ice') {
             this.color = '#7DD3FC'; // Ice blue
@@ -209,6 +214,11 @@ export class Player {
     hasPoppedThisJump: boolean = false;
     gravity: number = 2000;
     jumpForce: number = -1150;
+    
+    // Animation state
+    time: number = 0;
+    scaleX: number = 1;
+    scaleY: number = 1;
 
     constructor(x: number, y: number, emoji: string) {
         this.x = x;
@@ -222,28 +232,67 @@ export class Player {
             this.vy = -Math.sqrt(2 * this.gravity * desiredHeight);
             this.isJumping = true;
             this.hasPoppedThisJump = false;
+            
+            // Jump squash & stretch (thin and tall)
+            this.scaleX = 0.7;
+            this.scaleY = 1.3;
+            
             playJumpSound();
         }
     }
 
     update(dt: number, floorY: number) {
+        this.time += dt;
         this.vy += this.gravity * dt;
         this.y += this.vy * dt;
 
         if (this.y > floorY - this.height) {
+            // Landing impact animation
+            if (this.isJumping) {
+                this.scaleX = 1.3;
+                this.scaleY = 0.7;
+            }
             this.y = floorY - this.height;
             this.vy = 0;
             this.isJumping = false;
             this.hasPoppedThisJump = false;
         }
+        
+        // Smoothly return scale to 1 (spring physics)
+        this.scaleX += (1 - this.scaleX) * 12 * dt;
+        this.scaleY += (1 - this.scaleY) * 12 * dt;
     }
 
     draw(ctx: CanvasRenderingContext2D) {
+        let currentScaleX = this.scaleX;
+        let currentScaleY = this.scaleY;
+        let yOffset = 0;
+        let rotation = 0;
+        
+        // Idle breathing animation
+        if (!this.isJumping) {
+            currentScaleX *= 1 + Math.sin(this.time * 6) * 0.03; 
+            currentScaleY *= 1 + Math.cos(this.time * 6) * 0.06;
+            yOffset = Math.sin(this.time * 6) * 2;
+        } else {
+            // Rotate slightly when falling vs jumping
+            rotation = this.vy * 0.0003;
+        }
+
+        ctx.save();
+        
+        // Anchor to the bottom-center of the character
+        ctx.translate(this.x, this.y + this.height + yOffset);
+        ctx.rotate(rotation);
+        ctx.scale(currentScaleX, currentScaleY);
+        
         ctx.font = '80px serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        // X is center, Y is bottom
-        ctx.fillText(this.emoji, this.x, this.y + this.height);
+        // Draw at 0, 0 because we translated to the anchor point
+        ctx.fillText(this.emoji, 0, 0);
+        
+        ctx.restore();
     }
 
     getBounds() {
@@ -273,6 +322,9 @@ export class GameEngine {
     state: GameEngineState;
     difficulty: string;
     slowMotionTimer: number = 0;
+    
+    questionTimer: number = 0;
+    maxQuestionTimer: number = 30; // 30 seconds per question
     
     floorY: number;
 
@@ -323,44 +375,77 @@ export class GameEngine {
             this.player.isJumping = false;
         }
 
-        // Make sure player is within screen horizontally
-        this.player.x = Math.min(Math.max(this.player.x, this.player.width / 2), width - this.player.width / 2);
+        // Force player to be exactly in the center of the screen
+        this.player.x = width / 2;
     }
+
+    bgmStarted: boolean = false;
 
     handleTap(e: Event) {
         e.preventDefault(); // Prevent scrolling on touch
         if (this.state.gameOver) return;
+        
+        if (!this.bgmStarted) {
+            toggleBGM(true);
+            this.bgmStarted = true;
+        }
+
         this.player.jump(this.logicalHeight);
     }
 
     setQuestion(correctText: string, wrongTexts: string[]) {
         this.balloons = [];
-        const allTexts = [{t: correctText, c: true}, ...wrongTexts.map(t => ({t, c: false}))];
-        // Shuffle
+        this.questionTimer = this.maxQuestionTimer; // Reset timer for new question
+        
+        // Ensure exactly 3 balloons (1 correct, 2 wrong)
+        const selectedWrongs = wrongTexts.slice(0, 2);
+        const allTexts = [{t: correctText, c: true}, ...selectedWrongs.map(t => ({t, c: false}))];
+        
+        // Shuffle the choices
         for (let i = allTexts.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [allTexts[i], allTexts[j]] = [allTexts[j], allTexts[i]];
         }
 
-        const count = allTexts.length;
-        const spacing = this.logicalWidth / count;
-        
         const baseY = Math.max(160, this.floorY - 350); // Safe margin below HUD
+        const balloonRadius = this.logicalWidth < 500 ? 30 : 35; // Smaller on mobile
         
+        // Define vertical hover levels
+        const levels = [baseY - 70, baseY, baseY + 70, baseY - 35];
+        
+        // Shuffle the levels so the height is randomly assigned to each balloon
+        for (let i = levels.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [levels[i], levels[j]] = [levels[j], levels[i]];
+        }
+        
+        const spacing = this.logicalWidth / 3;
+
         allTexts.forEach((item, i) => {
+            // Distribute balloons roughly across the screen width (left, center, right)
             const x = spacing * i + spacing / 2;
-            const y = baseY + (Math.random() * 60 - 30);
-            const vx = (Math.random() > 0.5 ? 1 : -1) * (80 + Math.random() * 70); 
-            this.balloons.push(new Balloon(x, y, vx, item.t, item.c));
+            const y = levels[i];
+            
+            // Random direction and speed
+            const vx = (Math.random() > 0.5 ? 1 : -1) * (70 + Math.random() * 50); 
+            this.balloons.push(new Balloon(x, y, vx, item.t, item.c, 'none', balloonRadius));
         });
 
-        // Spawn powerup? (20% chance)
-        if (Math.random() < 0.20) { 
+        // Spawn Bomb Balloon Challenge? (25% chance)
+        if (Math.random() < 0.25) {
+            const bx = Math.random() * (this.logicalWidth - 100) + 50;
+            const by = levels[3]; // Use the 4th level slot
+            const bvx = (Math.random() > 0.5 ? 1 : -1) * (90 + Math.random() * 40);
+            this.balloons.push(new Balloon(bx, by, bvx, '💣', false, 'none', balloonRadius, true));
+        }
+
+        // Spawn powerup? (10% chance)
+        if (Math.random() < 0.10) { 
             const pType = Math.random() > 0.5 ? 'gold' : 'ice';
             const px = Math.random() * (this.logicalWidth - 100) + 50;
-            const py = baseY - 60 + Math.random() * 40;
-            const pvx = (Math.random() > 0.5 ? 1 : -1) * 90;
-            this.balloons.push(new Balloon(px, py, pvx, pType === 'gold' ? '🌟' : '🧊', false, pType));
+            const py = baseY - 120 + Math.random() * 20;
+            const pvx = (Math.random() > 0.5 ? 1 : -1) * 80;
+            this.balloons.push(new Balloon(px, py, pvx, pType === 'gold' ? '🌟' : '🧊', false, pType, balloonRadius));
         }
 
         // Spawn hazard? (Hard mode only)
@@ -420,6 +505,21 @@ export class GameEngine {
                         }
                         this.player.hasPoppedThisJump = false; // Allow popping another balloon (the answer) in the same jump
                         break; 
+                    }
+
+                    if (b.isBomb) {
+                        playWrongSound();
+                        this.state.combo = 0;
+                        this.state.onComboChange?.(this.state.combo);
+                        this.floatingTexts.push(new FloatingText(b.x, b.y, 'BOMB! -1 ❤️', '#EF4444'));
+                        
+                        this.state.lives -= 1;
+                        this.state.onLivesChange?.(this.state.lives);
+                        if (this.state.lives <= 0) {
+                            this.state.gameOver = true;
+                            this.state.onGameOver?.(this.state.score);
+                        }
+                        break;
                     }
 
                     if (b.isCorrect) {
@@ -487,6 +587,34 @@ export class GameEngine {
     }
 
     update(dt: number) {
+        if (this.state.gameOver) return;
+
+        if (this.questionTimer > 0) {
+            this.questionTimer -= dt;
+            if (this.questionTimer <= 0) {
+                // Timeout logic
+                playWrongSound();
+                this.state.combo = 0;
+                this.state.onComboChange?.(this.state.combo);
+                this.floatingTexts.push(new FloatingText(this.logicalWidth / 2, 200, 'Time Up!', '#EF4444'));
+                
+                this.state.lives -= 1;
+                this.state.onLivesChange?.(this.state.lives);
+                
+                if (this.state.lives <= 0) {
+                    this.state.gameOver = true;
+                    this.state.onGameOver?.(this.state.score);
+                } else {
+                    this.balloons = [];
+                    setTimeout(() => {
+                        if (!this.state.gameOver) {
+                            this.state.onQuestionNeed?.();
+                        }
+                    }, 1000);
+                }
+            }
+        }
+
         if (this.slowMotionTimer > 0) {
             this.slowMotionTimer -= dt;
         }
@@ -586,6 +714,29 @@ export class GameEngine {
             this.ctx.fillStyle = 'rgba(125, 211, 252, 0.2)';
             this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
         }
+
+        // Draw Timer Bar
+        if (!this.state.gameOver && this.questionTimer > 0 && this.balloons.length > 0) {
+            const barWidth = this.logicalWidth - 100; // 50px padding on each side
+            const percentage = this.questionTimer / this.maxQuestionTimer;
+            
+            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            this.ctx.beginPath();
+            this.ctx.roundRect(50, 160, barWidth, 16, 8);
+            this.ctx.fill();
+
+            let timerColor = '#34d399'; // Green
+            if (percentage < 0.3) {
+                timerColor = '#ef4444'; // Red
+            } else if (percentage < 0.6) {
+                timerColor = '#fbbf24'; // Yellow
+            }
+
+            this.ctx.fillStyle = timerColor;
+            this.ctx.beginPath();
+            this.ctx.roundRect(50, 160, barWidth * percentage, 16, 8);
+            this.ctx.fill();
+        }
     }
 
     loop(timestamp: number) {
@@ -605,6 +756,7 @@ export class GameEngine {
     }
 
     destroy() {
+        toggleBGM(false);
         cancelAnimationFrame(this.animationId);
         this.canvas.removeEventListener('mousedown', this.handleTap);
         this.canvas.removeEventListener('touchstart', this.handleTap);

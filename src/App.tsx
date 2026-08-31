@@ -153,6 +153,12 @@ export default function App() {
           >
             PLAY
           </button>
+
+          <div className="mt-6 sm:mt-8 pt-4 sm:pt-6 border-t-4 border-dashed border-sky-100">
+            <p className="text-[#3B82F6] font-black text-[10px] sm:text-xs tracking-[0.2em] uppercase opacity-60 hover:opacity-100 transition-opacity">
+              Created by MIKPURINUT
+            </p>
+          </div>
         </div>
       )}
 
@@ -203,7 +209,6 @@ export default function App() {
           </button>
         </div>
       )}
-      
     </div>
   );
 }
