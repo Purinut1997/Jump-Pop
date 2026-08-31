@@ -1,0 +1,6 @@
+{
+  "name": "Jump & Pop Logic",
+  "description": "Educational Casual Platformer for kids to practice math and logic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
