@@ -4,13 +4,18 @@ import { generateQuestion, Question, Difficulty } from '../utils/questions';
 import { initAudio } from '../utils/audio';
 
 interface GameCanvasProps {
+    activeBuff: string;
+    theme: string;
     character: string;
     difficulty: Difficulty;
+  category: any;
     onGameOver: (score: number) => void;
     onScoreUpdate: (score: number) => void;
 }
 
-export default function GameCanvas({ character, difficulty, onGameOver, onScoreUpdate }: GameCanvasProps) {
+export interface GameCanvasRef { revive: () => void; }
+
+const GameCanvas = React.forwardRef<GameCanvasRef, GameCanvasProps>(({ character, difficulty, category, activeBuff, theme, onGameOver, onScoreUpdate }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const engineRef = useRef<GameEngine | null>(null);
     
@@ -19,8 +24,16 @@ export default function GameCanvas({ character, difficulty, onGameOver, onScoreU
     const [combo, setCombo] = useState(0);
     const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
 
+    React.useImperativeHandle(ref, () => ({
+        revive: () => {
+            if (engineRef.current) {
+                engineRef.current.revive();
+            }
+        }
+    }));
+
     const loadNewQuestion = () => {
-        const q = generateQuestion(difficulty);
+        const q = generateQuestion(category, difficulty);
         setCurrentQuestion(q);
         if (engineRef.current) {
             engineRef.current.setQuestion(q.correctAnswer, q.wrongAnswers);
@@ -65,7 +78,7 @@ export default function GameCanvas({ character, difficulty, onGameOver, onScoreU
             }
         };
 
-        const engine = new GameEngine(canvas, character, difficulty, state);
+        const engine = new GameEngine(canvas, character, difficulty, category, state, activeBuff, theme);
         engineRef.current = engine;
         
         // Initial resize
@@ -92,7 +105,7 @@ export default function GameCanvas({ character, difficulty, onGameOver, onScoreU
                 <div className="bg-[#FBBF24] border-2 sm:border-4 border-[#B45309] rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-6 sm:py-3 shadow-[2px_2px_0px_0px_#B45309] sm:shadow-[8px_8px_0px_0px_#B45309] pointer-events-auto flex flex-row sm:flex-col items-center gap-2 sm:gap-0">
                     <div className="text-[10px] sm:text-xs uppercase font-black text-[#78350F] tracking-widest hidden sm:block sm:mb-1">Lives & Coins</div>
                     <div className="flex items-center gap-2 sm:gap-4">
-                        <div className="text-xs sm:text-xl tracking-tighter">{'❤️'.repeat(lives)}{'🤍'.repeat(5 - lives)}</div>
+                        <div className="text-xs sm:text-xl tracking-tighter">{'❤️'.repeat(lives)}{'🤍'.repeat(Math.max(0, 5 - lives))}</div>
                         <div className="text-lg sm:text-3xl font-black text-[#78350F] leading-none">🪙 {score}</div>
                     </div>
                     {combo > 1 && (
@@ -126,4 +139,5 @@ export default function GameCanvas({ character, difficulty, onGameOver, onScoreU
             </div>
         </div>
     );
-}
+});
+export default GameCanvas;
